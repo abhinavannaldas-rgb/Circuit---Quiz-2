@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>8th Grade Circuit Quiz</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f0f8ff; }
+    h1 { color: #333; }
+    .question { margin-bottom: 20px; animation: fadeIn 1s ease-in; }
+    .options label { display: block; margin: 5px 0; }
+    button { padding: 10px 15px; font-size: 16px; margin-right: 10px; }
+    #results, #timer, #leaderboard { margin-top: 20px; font-weight: bold; }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <h1>8th Grade Circuit Quiz</h1>
+  <button onclick="toggleLanguage()">🌐 Switch Language</button>
+  <button onclick="exportResults()">📤 Export Results</button>
+  <div id="timer">⏱️ Time left: 60s</div>
+  <div id="quiz"></div>
+  <button onclick="submitQuiz()">✅ Submit Answers</button>
+  <div id="results"></div>
+  <div id="leaderboard"></div>
+
+  <audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+  <audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+  <script>
+    let language = "en";
+    let timeLeft = 60;
+    let timerInterval;
+
+    const allQuestions = [
+      {
+        en: { question: "What is the function of a resistor?", options: ["Increase voltage", "Store energy", "Limit current", "Convert AC to DC"] },
+        hi: { question: "प्रतिरोधक का कार्य क्या है?", options: ["वोल्टेज बढ़ाना", "ऊर्जा संग्रहीत करना", "धारा सीमित करना", "एसी को डीसी में बदलना"] },
+        answer: 2
+      },
+      {
+        en: { question: "Which material conducts electricity well?", options: ["Plastic", "Wood", "Copper", "Rubber"] },
+        hi: { question: "कौन सा पदार्थ विद्युत का अच्छा चालक है?", options: ["प्लास्टिक", "लकड़ी", "तांबा", "रबर"] },
+        answer: 2
+      },
+      {
+        en: { question: "What does a closed circuit mean?", options: ["No flow", "Switch off", "Continuous flow", "Battery removed"] },
+        hi: { question: "बंद परिपथ का क्या अर्थ है?", options: ["कोई प्रवाह नहीं", "स्विच बंद", "निरंतर प्रवाह", "बैटरी हटाई गई"] },
+        answer: 2
+      },
+      {
+        en: { question: "Unit of electric current?", options: ["Volts", "Ohms", "Watts", "Amperes"] },
+        hi: { question: "विद्युत धारा की इकाई क्या है?", options: ["वोल्ट", "ओम", "वाट", "एम्पीयर"] },
+        answer: 3
+      },
+      {
+        en: { question: "Which component stores energy?", options: ["Resistor", "Capacitor", "Switch", "Diode"] },
+        hi: { question: "कौन सा घटक ऊर्जा संग्रहीत करता है?", options: ["प्रतिरोधक", "कैपेसिटर", "स्विच", "डायोड"] },
+        answer: 1
+      }
+    ];
+
+    function loadQuiz() {
+      const selected = allQuestions.sort(() => 0.5 - Math.random()).slice(0, 5);
+      const quizContainer = document.getElementById("quiz");
+      quizContainer.innerHTML = "";
+      selected.forEach((q, i) => {
+        const langQ = q[language];
+        const qDiv = document.createElement("div");
+        qDiv.className = "question";
+        qDiv.innerHTML = `<p>${i + 1}. ${langQ.question}</p>`;
+        langQ.options.forEach((opt, j) => {
+          qDiv.innerHTML += `
+            <label>
+              <input type="radio" name="q${i}" value="${j}" />
+              ${opt}
+            </label>`;
+        });
+        quizContainer.appendChild(qDiv);
+      });
+      quizContainer.dataset.questions = JSON.stringify(selected);
+      startTimer();
+    }
+
+    function startTimer() {
+      timeLeft = 60;
+      document.getElementById("timer").textContent = `⏱️ Time left: ${timeLeft}s`;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").textContent = `⏱️ Time left: ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          submitQuiz();
+        }
+      }, 1000);
+    }
+
+    function submitQuiz() {
+      clearInterval(timerInterval);
+      const selected = JSON.parse(document.getElementById("quiz").dataset.questions);
+      let score = 0;
+      selected.forEach((q, i) => {
+        const selectedOption = document.querySelector(`input[name="q${i}"]:checked`);
+        const isCorrect = selectedOption && parseInt(selectedOption.value) === q.answer;
+        if (isCorrect) {
+          score++;
+          document.getElementById("correctSound").play();
+        } else {
+          document.getElementById("wrongSound").play();
+        }
+      });
+      const timestamp = new Date().toLocaleString();
+      saveScore(score, timestamp);
+      document.getElementById("results").textContent = `✅ You scored ${score} out of 5!`;
+      showLeaderboard();
+    }
+
+    function saveScore(score, time) {
+      const scores = JSON.parse(localStorage.getItem("circuitScores") || "[]");
+      scores.push({ score, time });
+      scores.sort((a, b) => b.score - a.score);
+      localStorage.setItem("circuitScores", JSON.stringify(scores.slice(0, 5)));
+    }
+
+    function showLeaderboard() {
+      const scores = JSON.parse(localStorage.getItem("circuitScores") || "[]");
+      let html = "<h3>🏆 Leaderboard</h3><ol>";
+      scores.forEach(s => {
+        html += `<li>${s.score}/5 - ${s.time}</li>`;
+      });
+      html += "</ol>";
+      document.getElementById("leaderboard").innerHTML = html;
+    }
+
+    function toggleLanguage() {
+      language = language === "en" ? "hi" : "en";
+      loadQuiz();
+    }
+
+    function exportResults() {
+      const scores = JSON.parse(localStorage.getItem("circuitScores") || "[]");
+      const text = scores.map(s => `${s.score}/5 - ${s.time}`).join("\n");
+      const blob = new Blob([text], { type: "text/plain" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "quiz_results.txt";
+      link.click();
+    }
+
+    loadQuiz();
+  </script>
+</body>
+</html>
